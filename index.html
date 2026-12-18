@@ -1,0 +1,1450 @@
+html
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRASAD // DOOMSDAY & J.A.R.V.I.S. PROTOCOL</title>
+  
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-obsidian: #030504;
+      --bg-card: rgba(10, 16, 13, 0.82);
+      --accent-primary: #10b981;
+      --accent-bright: #34d399;
+      --accent-secondary: #059669;
+      --accent-rgb: 16, 185, 129;
+      --titanium-light: #f1f5f9;
+      --titanium-muted: #94a3b8;
+      --border-metal: rgba(148, 163, 184, 0.16);
+    }
+
+    /* Stark / J.A.R.V.I.S. Override Mode */
+    body.stark-mode {
+      --bg-obsidian: #070304;
+      --bg-card: rgba(20, 10, 11, 0.82);
+      --accent-primary: #f59e0b;
+      --accent-bright: #fbbf24;
+      --accent-secondary: #dc2626;
+      --accent-rgb: 245, 158, 11;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: var(--titanium-light);
+      font-family: 'Space Grotesk', sans-serif;
+      overflow-x: hidden;
+      line-height: 1.6;
+      transition: background-color 0.6s ease;
+    }
+
+    /* Boot Sequence Overlay */
+    #boot-screen {
+      position: fixed;
+      inset: 0;
+      background: #020302;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    #boot-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .boot-logs {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--accent-primary);
+      text-align: left;
+      width: 320px;
+      margin-bottom: 1rem;
+      line-height: 1.7;
+    }
+
+    .boot-bar-wrap {
+      width: 320px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .boot-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--accent-primary);
+      box-shadow: 0 0 15px var(--accent-primary);
+      animation: loadBar 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes loadBar { to { width: 100%; } }
+
+    /* Ambient Cursor & Background Layers */
+    #cursor-glow {
+      position: fixed;
+      width: 480px;
+      height: 480px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.11) 0%, transparent 70%);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: -1;
+      transition: background 0.5s ease;
+    }
+
+    #doom-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
+      pointer-events: none;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(var(--accent-rgb), 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--accent-rgb), 0.03) 1px, transparent 1px),
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0px, rgba(0, 0, 0, 0.2) 1px, transparent 1px, transparent 3px);
+      background-size: 56px 56px, 56px 56px, 100% 4px;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* Corner HUD Brackets */
+    .hud-frame {
+      position: fixed;
+      inset: 14px;
+      pointer-events: none;
+      z-index: 90;
+      border: 1px solid rgba(var(--accent-rgb), 0.08);
+    }
+
+    .hud-frame::before, .hud-frame::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--accent-primary);
+      border-style: solid;
+      transition: border-color 0.5s ease;
+    }
+
+    .hud-frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .hud-frame::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    .font-cinematic {
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.08em;
+    }
+
+    .font-mono-hud {
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      z-index: 100;
+      backdrop-filter: blur(18px);
+      background: rgba(3, 5, 4, 0.85);
+      border-bottom: 1px solid var(--border-metal);
+    }
+
+    .scroll-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-secondary), var(--accent-bright));
+      box-shadow: 0 0 10px var(--accent-primary);
+    }
+
+    .nav-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 900;
+      font-size: 1.2rem;
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .logo-emblem {
+      width: 15px;
+      height: 15px;
+      background: var(--accent-primary);
+      transform: rotate(45deg);
+      box-shadow: 0 0 15px var(--accent-primary);
+      animation: spinSlow 10s linear infinite;
+      transition: background 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    @keyframes spinSlow { to { transform: rotate(405deg); } }
+
+    .nav-links {
+      display: flex;
+      gap: 1.8rem;
+      list-style: none;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--titanium-muted);
+      text-decoration: none;
+      font-size: 0.76rem;
+      transition: color 0.3s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-bright);
+    }
+
+    /* Protocol Switcher & Voice Controls */
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .protocol-btn {
+      background: rgba(var(--accent-rgb), 0.1);
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      color: var(--accent-bright);
+      padding: 0.42rem 0.8rem;
+      font-size: 0.68rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.3s ease;
+    }
+
+    .protocol-btn:hover {
+      background: rgba(var(--accent-rgb), 0.25);
+      box-shadow: 0 0 15px rgba(var(--accent-rgb), 0.35);
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    /* Hero Section */
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 2.5rem;
+      padding-top: 5.5rem;
+      position: relative;
+    }
+
+    .hud-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.4rem 1rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      background: rgba(var(--accent-rgb), 0.08);
+      font-size: 0.72rem;
+      color: var(--accent-primary);
+      margin-bottom: 1.2rem;
+      width: fit-content;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--accent-primary);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--accent-primary);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(1.4); }
+    }
+
+    /* AI Voice Waveform & Subtitle HUD */
+    .voice-hud {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.65rem 1rem;
+      background: rgba(0, 0, 0, 0.5);
+      border-left: 3px solid var(--accent-primary);
+      border-top: 1px solid var(--border-metal);
+      border-right: 1px solid var(--border-metal);
+      border-bottom: 1px solid var(--border-metal);
+      margin-bottom: 1.5rem;
+      max-width: 560px;
+    }
+
+    .voice-bars {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 20px;
+      min-width: 34px;
+    }
+
+    .voice-bars span {
+      width: 3px;
+      height: 4px;
+      background: var(--accent-primary);
+      border-radius: 2px;
+      transition: height 0.15s ease;
+    }
+
+    .voice-hud.speaking .voice-bars span {
+      animation: eqPulse 0.45s ease-in-out infinite alternate;
+    }
+
+    .voice-hud.speaking .voice-bars span:nth-child(2) { animation-delay: 0.1s; }
+    .voice-hud.speaking .voice-bars span:nth-child(3) { animation-delay: 0.22s; }
+    .voice-hud.speaking .voice-bars span:nth-child(4) { animation-delay: 0.08s; }
+    .voice-hud.speaking .voice-bars span:nth-child(5) { animation-delay: 0.18s; }
+
+    @keyframes eqPulse {
+      0% { height: 4px; }
+      100% { height: 20px; box-shadow: 0 0 8px var(--accent-primary); }
+    }
+
+    .voice-caption {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--titanium-light);
+      letter-spacing: 0.04em;
+    }
+
+    .hero-kicker {
+      font-size: 0.85rem;
+      color: var(--titanium-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.8rem, 6vw, 5.2rem);
+      line-height: 1.03;
+      font-weight: 900;
+      background: linear-gradient(135deg, #ffffff 25%, #cbd5e1 60%, var(--accent-primary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1.15rem;
+    }
+
+    .hero p {
+      max-width: 580px;
+      color: var(--titanium-muted);
+      font-size: 1.06rem;
+      margin-bottom: 2rem;
+    }
+
+    .cta-group {
+      display: flex;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+      margin-bottom: 2.2rem;
+    }
+
+    .btn-primary {
+      padding: 0.9rem 1.85rem;
+      background: var(--accent-primary);
+      color: #020504;
+      font-weight: 700;
+      text-decoration: none;
+      font-size: 0.78rem;
+      border: none;
+      cursor: pointer;
+      clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+      transition: all 0.3s ease;
+      box-shadow: 0 0 25px rgba(var(--accent-rgb), 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-bright);
+      box-shadow: 0 0 40px rgba(var(--accent-rgb), 0.7);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      padding: 0.9rem 1.65rem;
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--titanium-light);
+      border: 1px solid var(--border-metal);
+      text-decoration: none;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-bright);
+      background: rgba(var(--accent-rgb), 0.08);
+    }
+
+    /* Live Telemetry Mini Strip */
+    .telemetry-strip {
+      display: flex;
+      gap: 2rem;
+      border-top: 1px solid var(--border-metal);
+      padding-top: 1.2rem;
+      font-size: 0.72rem;
+      color: var(--titanium-muted);
+    }
+
+    .telemetry-strip strong {
+      display: block;
+      color: var(--titanium-light);
+      font-size: 0.9rem;
+      margin-top: 0.15rem;
+    }
+
+    /* Interactive Holographic Armor Mask & Reactor HUD */
+    .reactor-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      height: 380px;
+      transition: transform 0.15s ease-out;
+      cursor: pointer;
+    }
+
+    .reactor-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+    }
+
+    .ring-1 {
+      width: 340px;
+      height: 340px;
+      border-style: dashed;
+      animation: rotateCW 28s linear infinite;
+    }
+
+    .ring-2 {
+      width: 265px;
+      height: 265px;
+      border: 2px solid transparent;
+      border-top-color: var(--accent-primary);
+      border-bottom-color: var(--accent-primary);
+      box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.18);
+      animation: rotateCCW 15s linear infinite;
+    }
+
+    .ring-3 {
+      width: 195px;
+      height: 195px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      animation: rotateCW 10s linear infinite;
+    }
+
+    .armor-svg {
+      width: 145px;
+      height: 145px;
+      z-index: 2;
+      filter: drop-shadow(0 0 18px rgba(var(--accent-rgb), 0.65));
+      animation: floatMask 4s ease-in-out infinite;
+    }
+
+    @keyframes floatMask {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes rotateCW { to { transform: rotate(360deg); } }
+    @keyframes rotateCCW { to { transform: rotate(-360deg); } }
+
+    /* Sections & Scroll Reveal */
+    section {
+      padding: 6.5rem 0;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section-header {
+      margin-bottom: 3.5rem;
+      border-left: 3px solid var(--accent-primary);
+      padding-left: 1.25rem;
+    }
+
+    .section-header span {
+      font-size: 0.75rem;
+      color: var(--accent-primary);
+      display: block;
+      margin-bottom: 0.35rem;
+    }
+
+    .section-header h2 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    /* 3D Holographic Tilt Cards */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 2rem;
+      perspective: 1200px;
+    }
+
+    .doom-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-metal);
+      padding: 2rem;
+      position: relative;
+      backdrop-filter: blur(14px);
+      transform-style: preserve-3d;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      overflow: hidden;
+      cursor: pointer;
+      --mouse-x: 50%;
+      --mouse-y: 50%;
+    }
+
+    .doom-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        380px circle at var(--mouse-x) var(--mouse-y),
+        rgba(var(--accent-rgb), 0.18),
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .doom-card:hover::after { opacity: 1; }
+
+    .doom-card:hover {
+      border-color: rgba(var(--accent-rgb), 0.6);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.75), 0 0 30px rgba(var(--accent-rgb), 0.16);
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--accent-primary);
+      margin-bottom: 1.25rem;
+    }
+
+    .doom-card h3 {
+      font-size: 1.4rem;
+      margin-bottom: 0.75rem;
+      color: #fff;
+    }
+
+    .doom-card p {
+      color: var(--titanium-muted);
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tech-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tech-tags span {
+      font-size: 0.68rem;
+      padding: 0.25rem 0.65rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-metal);
+      color: var(--titanium-light);
+    }
+
+    .card-link {
+      color: var(--accent-primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* Animated Skill Bars */
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .skill-box {
+      background: rgba(10, 14, 12, 0.65);
+      border: 1px solid var(--border-metal);
+      padding: 1.75rem;
+    }
+
+    .skill-box h4 {
+      color: var(--accent-primary);
+      font-size: 0.82rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .skill-item { margin-bottom: 1rem; }
+
+    .skill-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .skill-label span {
+      color: var(--titanium-muted);
+      font-size: 0.78rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-secondary), var(--accent-bright));
+      box-shadow: 0 0 10px var(--accent-primary);
+      width: 0;
+      transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Interactive Encrypted Terminal Contact */
+    .terminal-box {
+      background: linear-gradient(145deg, rgba(14, 22, 18, 0.92), rgba(5, 8, 7, 0.96));
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      padding: 3.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .terminal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .terminal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .hud-input {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-metal);
+      padding: 0.9rem 1rem;
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.3s ease;
+    }
+
+    .hud-input:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.2);
+    }
+
+    .email-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 1rem;
+      background: rgba(var(--accent-rgb), 0.08);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      color: var(--accent-bright);
+      font-size: 0.8rem;
+      margin-top: 1.25rem;
+      cursor: pointer;
+    }
+
+    /* Classified Dossier Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 3, 0.88);
+      backdrop-filter: blur(12px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      background: #090e0c;
+      border: 1px solid var(--accent-primary);
+      max-width: 640px;
+      width: 100%;
+      padding: 2.5rem;
+      position: relative;
+      box-shadow: 0 0 60px rgba(var(--accent-rgb), 0.25);
+      transform: scale(0.94);
+      transition: transform 0.3s ease;
+    }
+
+    .modal-backdrop.active .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1.25rem;
+      right: 1.25rem;
+      background: transparent;
+      border: 1px solid var(--border-metal);
+      color: var(--titanium-light);
+      padding: 0.35rem 0.7rem;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .modal-close:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+
+    .modal-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin: 1.5rem 0;
+      padding: 1rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-metal);
+    }
+
+    .modal-metrics div span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--titanium-muted);
+    }
+
+    .modal-metrics div strong {
+      color: var(--accent-bright);
+      font-size: 1.05rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-metal);
+      padding: 2rem 0;
+      text-align: center;
+      color: var(--titanium-muted);
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .terminal-grid { grid-template-columns: 1fr; }
+      .hero { text-align: center; }
+      .hud-badge, .telemetry-strip, .voice-hud { justify-content: center; margin-left: auto; margin-right: auto; }
+      .hero p { margin: 0 auto 2rem; }
+      .cta-group { justify-content: center; }
+      .reactor-container { height: 260px; }
+      .nav-links { display: none; }
+      .terminal-box { padding: 2rem 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cinematic Boot Loader -->
+  <div id="boot-screen">
+    <div class="boot-logs">
+      <div>> LOADING KERNEL: PRASAD_OS v5.0</div>
+      <div>> INITIALIZING J.A.R.V.I.S. & DOOM VOCAL CORES...</div>
+      <div>> MULTIVERSE ARCHIVES... ONLINE</div>
+    </div>
+    <div class="boot-bar-wrap">
+      <div class="boot-bar"></div>
+    </div>
+  </div>
+
+  <!-- HUD Frame & Ambient Effects -->
+  <div class="hud-frame"></div>
+  <div id="cursor-glow"></div>
+  <canvas id="doom-canvas"></canvas>
+  <div class="grid-overlay"></div>
+
+  <!-- Navigation -->
+  <nav>
+    <div class="scroll-progress" id="scroll-progress"></div>
+    <div class="nav-container">
+      <a href="#" class="logo font-cinematic">
+        <div class="logo-emblem"></div>
+        <span>PRASAD</span>
+      </a>
+
+      <ul class="nav-links font-mono-hud">
+        <li><a href="#directives" class="scramble-text sfx" data-text="01 // DIRECTIVES">01 // DIRECTIVES</a></li>
+        <li><a href="#arsenal" class="scramble-text sfx" data-text="02 // ARSENAL">02 // ARSENAL</a></li>
+        <li><a href="#transmit" class="scramble-text sfx" data-text="03 // TRANSMIT">03 // TRANSMIT</a></li>
+      </ul>
+
+      <div class="hud-controls">
+        <button id="voice-brief-btn" class="protocol-btn font-mono-hud sfx" onclick="triggerVoiceBriefing()">
+          🔊 AI VOICE
+        </button>
+        <button id="theme-toggle" class="protocol-btn font-mono-hud sfx">
+          ⚡ DOOMSDAY MODE
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero container">
+    <div>
+      <div class="hud-badge font-mono-hud">
+        <div class="pulse-dot"></div>
+        <span id="status-label">PROTOCOL: DOOMSDAY // ARCHITECT ONLINE</span>
+      </div>
+
+      <!-- Live AI Voice Waveform & Caption Box -->
+      <div class="voice-hud" id="voice-hud">
+        <div class="voice-bars">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="voice-caption" id="voice-caption">
+          [AI VOCAL CORE STANDBY — CLICK "AI VOICE" OR SWITCH PROTOCOL]
+        </div>
+      </div>
+
+      <div class="hero-kicker font-mono-hud">// IDENTITY: PRASAD</div>
+      <h1 class="font-cinematic">FORGING THE<br>NEXT REALITY.</h1>
+      <p>
+        I am <strong>Prasad</strong> — a Full-Stack Engineer & Digital Architect building high-precision software, AI-driven platforms, and cinematic web experiences.
+      </p>
+      <div class="cta-group font-mono-hud">
+        <a href="#directives" class="btn-primary scramble-text sfx" data-text="ACCESS DIRECTIVES">ACCESS DIRECTIVES</a>
+        <button type="button" onclick="triggerVoiceBriefing()" class="btn-secondary scramble-text sfx" data-text="ENGAGE AI BRIEFING">ENGAGE AI BRIEFING</button>
+      </div>
+
+      <div class="telemetry-strip font-mono-hud">
+        <div>
+          <span>VOCAL MATRIX</span>
+          <strong id="vocal-persona">LORD DOOM</strong>
+        </div>
+        <div>
+          <span>LOCAL TIME</span>
+          <strong id="hud-clock">--:--:--</strong>
+        </div>
+        <div>
+          <span>DIRECTIVES</span>
+          <strong>03 CLASSIFIED</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Holographic Armor Mask & Reactor (Click to Speak) -->
+    <div class="reactor-container sfx" id="reactor" onclick="triggerVoiceBriefing()" title="Click Core to Activate AI Voice">
+      <div class="reactor-ring ring-1"></div>
+      <div class="reactor-ring ring-2"></div>
+      <div class="reactor-ring ring-3"></div>
+      
+      <svg class="armor-svg" viewBox="0 0 200 200" fill="none" xmlns="http://w3.org">
+        <polygon points="100,14 162,48 174,126 100,188 26,126 38,48" stroke="var(--accent-primary)" stroke-width="2.5" fill="rgba(10,16,13,0.85)"/>
+        <polygon points="100,28 148,56 156,120 100,172 44,120 52,56" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+        <polygon points="56,84 90,94 86,104 54,94" fill="var(--accent-bright)"/>
+        <polygon points="144,84 110,94 114,104 146,94" fill="var(--accent-bright)"/>
+        <polyline points="42,74 100,90 158,74" stroke="var(--accent-primary)" stroke-width="2"/>
+        <polygon points="78,132 122,132 114,154 86,154" stroke="var(--accent-primary)" stroke-width="1.8" fill="rgba(var(--accent-rgb),0.15)"/>
+        <line x1="90" y1="132" x2="90" y2="154" stroke="var(--accent-primary)" stroke-width="1.5"/>
+        <line x1="100" y1="132" x2="100" y2="154" stroke="var(--accent-primary)" stroke-width="1.5"/>
+        <line x1="110" y1="132" x2="110" y2="154" stroke="var(--accent-primary)" stroke-width="1.5"/>
+      </svg>
+    </div>
+  </header>
+
+  <!-- Projects Section -->
+  <section id="directives" class="container reveal">
+    <div class="section-header">
+      <span class="font-mono-hud">// CLICK ANY FILE FOR VOICE & DOSSIER DECRYPTION</span>
+      <h2 class="font-cinematic">CLASSIFIED DIRECTIVES</h2>
+    </div>
+
+    <div class="projects-grid">
+      <article class="doom-card tilt-card sfx" onclick="openDossier(0)">
+        <div class="card-meta font-mono-hud">
+          <span>FILE_01 // AI COMMAND</span>
+          <span>2026</span>
+        </div>
+        <h3>Latveria OS — Autonomous Agent Hub</h3>
+        <p>
+          Real-time multi-agent orchestration engine featuring sub-millisecond telemetry streams, vector memory, and dark-glass command controls.
+        </p>
+        <div class="tech-tags font-mono-hud">
+          <span>Next.js</span>
+          <span>TypeScript</span>
+          <span>Python</span>
+        </div>
+        <span class="card-link font-mono-hud">DECRYPT DOSSIER →</span>
+      </article>
+
+      <article class="doom-card tilt-card sfx" onclick="openDossier(1)">
+        <div class="card-meta font-mono-hud">
+          <span>FILE_02 // SPATIAL WEB</span>
+          <span>2026</span>
+        </div>
+        <h3>Chrono-Engine 3D Visualizer</h3>
+        <p>
+          Interactive WebGL spatial data renderer transforming complex analytics into tactile metallic shaders and real-time particle meshes.
+        </p>
+        <div class="tech-tags font-mono-hud">
+          <span>Three.js</span>
+          <span>GLSL</span>
+          <span>React</span>
+        </div>
+        <span class="card-link font-mono-hud">DECRYPT DOSSIER →</span>
+      </article>
+
+      <article class="doom-card tilt-card sfx" onclick="openDossier(2)">
+        <div class="card-meta font-mono-hud">
+          <span>FILE_03 // SECURITY</span>
+          <span>2025</span>
+        </div>
+        <h3>Aegis Zero-Trust Vault</h3>
+        <p>
+          End-to-end encrypted cloud workspace and cryptographic identity gateway engineered for zero-latency enterprise authentication.
+        </p>
+        <div class="tech-tags font-mono-hud">
+          <span>Node.js</span>
+          <span>Rust</span>
+          <span>PostgreSQL</span>
+        </div>
+        <span class="card-link font-mono-hud">DECRYPT DOSSIER →</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- Skills / Arsenal Section -->
+  <section id="arsenal" class="container reveal">
+    <div class="section-header">
+      <span class="font-mono-hud">// CORE CAPABILITIES</span>
+      <h2 class="font-cinematic">TECHNICAL ARSENAL</h2>
+    </div>
+
+    <div class="skills-grid">
+      <div class="skill-box">
+        <h4 class="font-mono-hud">01. FRONTEND ARCHITECTURE</h4>
+        <div class="skill-item">
+          <div class="skill-label">React / Next.js <span>98%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="98%"></div></div>
+        </div>
+        <div class="skill-item">
+          <div class="skill-label">TypeScript / Modern JS <span>96%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="96%"></div></div>
+        </div>
+        <div class="skill-item">
+          <div class="skill-label">WebGL / Motion UI <span>88%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="88%"></div></div>
+        </div>
+      </div>
+
+      <div class="skill-box">
+        <h4 class="font-mono-hud">02. BACKEND & SYSTEMS</h4>
+        <div class="skill-item">
+          <div class="skill-label">Node.js / Express <span>94%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="94%"></div></div>
+        </div>
+        <div class="skill-item">
+          <div class="skill-label">Python / FastAPI <span>92%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="92%"></div></div>
+        </div>
+        <div class="skill-item">
+          <div class="skill-label">PostgreSQL / Docker <span>90%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="90%"></div></div>
+        </div>
+      </div>
+
+      <div class="skill-box">
+        <h4 class="font-mono-hud">03. AI & AUTOMATION</h4>
+        <div class="skill-item">
+          <div class="skill-label">LLM Agent Workflows <span>94%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="94%"></div></div>
+        </div>
+        <div class="skill-item">
+          <div class="skill-label">RAG & Vector Search <span>91%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="91%"></div></div>
+        </div>
+        <div class="skill-item">
+          <div class="skill-label">System Design & APIs <span>95%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="95%"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Encrypted Contact Terminal -->
+  <section id="transmit" class="container reveal">
+    <div class="terminal-box">
+      <div class="terminal-grid">
+        <div>
+          <span class="font-mono-hud" style="color: var(--accent-primary); font-size: 0.78rem;">// ENCRYPTED CHANNEL OPEN</span>
+          <h2 class="font-cinematic" style="font-size: clamp(1.9rem, 3.8vw, 2.7rem); margin: 0.5rem 0 1rem;">INITIATE TRANSMISSION</h2>
+          <p style="color: var(--titanium-muted); font-size: 0.98rem;">
+            Ready to collaborate on ambitious software architecture, full-stack products, or AI integrations. Dispatch a direct signal or copy my encrypted address below.
+          </p>
+          <div class="email-pill font-mono-hud sfx" onclick="copyEmail()" id="email-copy-pill">
+            <span>✉ prasadmore2179@gmail.com</span>
+            <span id="copy-status">[COPY]</span>
+          </div>
+        </div>
+
+        <form class="terminal-form" onsubmit="dispatchMessage(event)">
+          <input type="text" id="sender-name" class="hud-input" placeholder="YOUR IDENTIFIER / NAME" required />
+          <input type="email" id="sender-email" class="hud-input" placeholder="RETURN FREQUENCY / EMAIL" required />
+          <textarea id="sender-msg" rows="4" class="hud-input" placeholder="ENTER MISSION BRIEFING..." required></textarea>
+          <button type="submit" class="btn-primary font-mono-hud sfx" style="justify-content: center;">
+            TRANSMIT TO PRASAD →
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="font-mono-hud">
+    <div class="container">
+      <p>© 2026 PRASAD // prasadmore2179@gmail.com // DOOMSDAY & J.A.R.V.I.S. PROTOCOL</p>
+    </div>
+  </footer>
+
+  <!-- Classified Project Dossier Modal -->
+  <div class="modal-backdrop" id="dossier-modal" onclick="closeDossier(event)">
+    <div class="modal-card">
+      <button class="modal-close sfx" onclick="closeDossier(null, true)">[ESC]</button>
+      <span class="font-mono-hud" id="modal-tag" style="color: var(--accent-primary); font-size: 0.75rem;">// FILE_01</span>
+      <h3 class="font-cinematic" id="modal-title" style="font-size: 1.75rem; margin: 0.4rem 0 1rem;">Title</h3>
+      <p id="modal-desc" style="color: var(--titanium-muted); font-size: 0.96rem;"></p>
+      
+      <div class="modal-metrics font-mono-hud">
+        <div><span>LATENCY</span><strong id="m-stat1">12ms</strong></div>
+        <div><span>ARCHITECTURE</span><strong id="m-stat2">Distributed</strong></div>
+        <div><span>CLEARANCE</span><strong id="m-stat3">LEVEL 10</strong></div>
+      </div>
+
+      <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+        <a href="#transmit" onclick="closeDossier(null, true)" class="btn-primary font-mono-hud sfx">REQUEST DEMO ACCESS</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Boot Preloader
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('boot-screen').classList.add('hidden');
+      }, 1050);
+    });
+
+    // 2. AI Voice Synthesis Engine (Doomsday vs. J.A.R.V.I.S. / Stark)
+    let isStarkMode = false;
+    let availableVoices = [];
+
+    function loadVoices() {
+      availableVoices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function speakAI(text, personaOverride = null) {
+      const captionEl = document.getElementById('voice-caption');
+      const hudEl = document.getElementById('voice-hud');
+      const mode = personaOverride || (isStarkMode ? 'jarvis' : 'doom');
+      const prefix = mode === 'jarvis' ? '[J.A.R.V.I.S.]: ' : '[DOOM]: ';
+
+      captionEl.innerText = prefix + text;
+
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+
+      if (mode === 'jarvis') {
+        // Prefer British male voice for J.A.R.V.I.S.
+        const ukVoice = availableVoices.find(v => v.lang.includes('en-GB') && v.name.toLowerCase().includes('male'))
+                     || availableVoices.find(v => v.lang.includes('en-GB'))
+                     || availableVoices.find(v => v.lang.startsWith('en'));
+        if (ukVoice) utterance.voice = ukVoice;
+        utterance.pitch = 0.96;
+        utterance.rate = 1.04;
+      } else {
+        // Deep, commanding pitch for Doctor Doom
+        const deepVoice = availableVoices.find(v => v.name.toLowerCase().includes('david') || v.name.toLowerCase().includes('daniel') || v.name.toLowerCase().includes('male'))
+                       || availableVoices.find(v => v.lang.startsWith('en'));
+        if (deepVoice) utterance.voice = deepVoice;
+        utterance.pitch = 0.62;
+        utterance.rate = 0.88;
+      }
+
+      utterance.onstart = () => hudEl.classList.add('speaking');
+      utterance.onend = () => hudEl.classList.remove('speaking');
+      utterance.onerror = () => hudEl.classList.remove('speaking');
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    const doomLines = [
+      "Doomsday protocol engaged. Behold the sovereign architecture engineered by Prasad.",
+      "There is no rival code. Every system within this domain bends to Prasad's will.",
+      "Welcome to Latveria OS. Inspect the classified directives, if you dare."
+    ];
+
+    const jarvisLines = [
+      "Good evening. J.A.R.V.I.S. online. All Mark eighty-five systems and Prasad's archives are at your disposal.",
+      "Telemetry calibrated. Running full-stack diagnostics for Prasad at peak efficiency.",
+      "Shall we review the classified project directives, Sir?"
+    ];
+
+    let lineIndex = 0;
+    function triggerVoiceBriefing() {
+      const pool = isStarkMode ? jarvisLines : doomLines;
+      const line = pool[lineIndex % pool.length];
+      lineIndex++;
+      speakAI(line);
+    }
+
+    // 3. Synthesized Sci-Fi Web Audio UI Micro-Clicks
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playHudTone(freq = 620, duration = 0.045, type = 'sine') {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.35, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(0.025, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    document.querySelectorAll('.sfx').forEach(el => {
+      el.addEventListener('mouseenter', () => playHudTone(540, 0.035, 'triangle'));
+      el.addEventListener('click', () => playHudTone(880, 0.07, 'sine'));
+    });
+
+    // 4. Doomsday Mode vs. Stark / J.A.R.V.I.S. Mode Toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    const statusLabel = document.getElementById('status-label');
+    const vocalPersona = document.getElementById('vocal-persona');
+
+    themeBtn.addEventListener('click', () => {
+      isStarkMode = !isStarkMode;
+      document.body.classList.toggle('stark-mode', isStarkMode);
+      themeBtn.innerText = isStarkMode ? '🔥 STARK MARK-LXXXV' : '⚡ DOOMSDAY MODE';
+      statusLabel.innerText = isStarkMode
+        ? 'PROTOCOL: STARK // J.A.R.V.I.S. TELEMETRY ACTIVE'
+        : 'PROTOCOL: DOOMSDAY // ARCHITECT ONLINE';
+      vocalPersona.innerText = isStarkMode ? 'J.A.R.V.I.S. AI' : 'LORD DOOM';
+
+      if (isStarkMode) {
+        speakAI("Stark protocol initialized. J.A.R.V.I.S. interface online for Prasad.", "jarvis");
+      } else {
+        speakAI("Doomsday protocol restored. Powering Latverian core.", "doom");
+      }
+    });
+
+    // 5. Live HUD Clock & Scroll Progress Bar
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('hud-clock').innerText = now.toTimeString().split(' ')[0];
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = (scrollTop / docHeight) * 100;
+      document.getElementById('scroll-progress').style.width = `${progress}%`;
+    });
+
+    // 6. Cursor Glow & Reactor Parallax
+    const cursorGlow = document.getElementById('cursor-glow');
+    const reactor = document.getElementById('reactor');
+    let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      cursorGlow.style.left = `${e.clientX}px`;
+      cursorGlow.style.top = `${e.clientY}px`;
+
+      if (reactor) {
+        const offsetX = (e.clientX / window.innerWidth - 0.5) * 28;
+        const offsetY = (e.clientY / window.innerHeight - 0.5) * 28;
+        reactor.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+      }
+    });
+
+    // 7. 3D Holographic Card Tilt
+    document.querySelectorAll('.tilt-card').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty('--mouse-x', `${x}px`);
+        card.style.setProperty('--mouse-y', `${y}px`);
+
+        const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -7;
+        const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 7;
+        card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-5px)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'rotateX(0deg) rotateY(0deg) translateY(0)';
+      });
+    });
+
+    // 8. HUD Cyber Scramble Text Effect
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#*';
+    document.querySelectorAll('.scramble-text').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        const targetText = el.dataset.text || el.innerText;
+        let iteration = 0;
+        clearInterval(el.scrambleInterval);
+
+        el.scrambleInterval = setInterval(() => {
+          el.innerText = targetText
+            .split('')
+            .map((char, index) => {
+              if (char === ' ') return ' ';
+              if (index < iteration) return targetText[index];
+              return chars[Math.floor(Math.random() * chars.length)];
+            })
+            .join('');
+
+          if (iteration >= targetText.length) clearInterval(el.scrambleInterval);
+          iteration += 1 / 2;
+        }, 20);
+      });
+    });
+
+    // 9. Classified Dossier Modal + Voice Readout
+    const dossiers = [
+      {
+        tag: '// FILE_01 // AI ORCHESTRATION',
+        title: 'Latveria OS — Autonomous Agent Hub',
+        desc: 'Engineered by Prasad to coordinate multi-step LLM workflows with real-time WebSocket telemetry, deterministic tool routing, and persistent vector memory.',
+        voiceDoom: 'Decrypting File One. Latveria O S. Autonomous multi-agent command engine.',
+        voiceJarvis: 'Accessing File One, Sir. Latveria O S, an autonomous agent orchestration hub built by Prasad.',
+        s1: '14ms',
+        s2: 'Event-Driven',
+        s3: 'SOVEREIGN'
+      },
+      {
+        tag: '// FILE_02 // SPATIAL COMPUTING',
+        title: 'Chrono-Engine 3D Visualizer',
+        desc: 'High-framerate 3D visualization suite built with custom GLSL shaders and Three.js to render dense telemetry streams at 60 FPS in the browser.',
+        voiceDoom: 'Decrypting File Two. Chrono-Engine spatial visualizer. Sixty frames per second precision.',
+        voiceJarvis: 'Opening File Two. The Chrono-Engine 3D visualizer, running custom G L S L shaders at sixty frames per second.',
+        s1: '60 FPS',
+        s2: 'WebGL / GLSL',
+        s3: 'ALPHA-09'
+      },
+      {
+        tag: '// FILE_03 // CRYPTOGRAPHIC SECURITY',
+        title: 'Aegis Zero-Trust Vault',
+        desc: 'Zero-knowledge file encryption and identity verification layer built in Rust and Node.js, ensuring client-side key ownership and audit trails.',
+        voiceDoom: 'Decrypting File Three. Aegis Zero-Trust Vault. Impenetrable cryptographic defense.',
+        voiceJarvis: 'Loading File Three. Aegis Zero-Trust Vault, secured with AES-256 client-side encryption.',
+        s1: 'AES-256',
+        s2: 'Zero-Trust',
+        s3: 'OMEGA'
+      }
+    ];
+
+    function openDossier(index) {
+      const d = dossiers[index];
+      document.getElementById('modal-tag').innerText = d.tag;
+      document.getElementById('modal-title').innerText = d.title;
+      document.getElementById('modal-desc').innerText = d.desc;
+      document.getElementById('m-stat1').innerText = d.s1;
+      document.getElementById('m-stat2').innerText = d.s2;
+      document.getElementById('m-stat3').innerText = d.s3;
+      document.getElementById('dossier-modal').classList.add('active');
+
+      speakAI(isStarkMode ? d.voiceJarvis : d.voiceDoom);
+    }
+
+    function closeDossier(e, force = false) {
+      if (force || e.target.id === 'dossier-modal') {
+        document.getElementById('dossier-modal').classList.remove('active');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDossier(null, true);
+    });
+
+    // 10. Copy Email & Mailto Dispatch
+    function copyEmail() {
+      navigator.clipboard.writeText('prasadmore2179@gmail.com');
+      const status = document.getElementById('copy-status');
+      status.innerText = '[COPIED!]';
+      speakAI(isStarkMode ? "Prasad's email address has been copied to your clipboard, Sir." : "Frequency copied. Transmit your message.");
+      setTimeout(() => { status.innerText = '[COPY]'; }, 2000);
+    }
+
+    function dispatchMessage(e) {
+      e.preventDefault();
+      const name = encodeURIComponent(document.getElementById('sender-name').value);
+      const email = encodeURIComponent(document.getElementById('sender-email').value);
+      const msg = encodeURIComponent(document.getElementById('sender-msg').value);
+      speakAI(isStarkMode ? "Routing transmission to Prasad now, Sir." : "Dispatching encrypted transmission to Prasad.");
+      setTimeout(() => {
+        window.location.href = `mailto:prasadmore2179@gmail.com{name}&body=From:%20${name}%20(${email})%0A%0A${msg}`;
+      }, 900);
+    }
+
+    // 11. Scroll Reveal + Skill Bars
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          entry.target.querySelectorAll('.progress-fill').forEach(bar => {
+            bar.style.width = bar.dataset.width;
+          });
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.reveal').forEach(sec => observer.observe(sec));
+
+    // 12. Dynamic Particle Mesh
+    const canvas = document.getElementById('doom-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, particles;
+
+    function initCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      particles = Array.from({ length: 65 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2 + 0.6,
+        dx: (Math.random() - 0.5) * 0.4,
+        dy: -Math.random() * 0.5 - 0.15,
+        alpha: Math.random() * 0.6 + 0.25
+      }));
+    }
+
+    function animateCanvas() {
+      ctx.clearRect(0, 0, width, height);
+      const rgb = isStarkMode ? '245, 158, 11' : '16, 185, 129';
+      const hex = isStarkMode ? '#f59e0b' : '#10b981';
+
+      particles.forEach(p => {
+        p.x += p.dx;
+        p.y += p.dy;
+        if (p.y < 0) p.y = height;
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${p.alpha})`;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = hex;
+        ctx.fill();
+
+        const dist = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+        if (dist < 150) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(mouse.x, mouse.y);
+          ctx.strokeStyle = `rgba(${rgb}, ${(1 - dist / 150) * 0.38})`;
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        }
+      });
+
+      requestAnimationFrame(animateCanvas);
+    }
+
+    window.addEventListener('resize', initCanvas);
+    initCanvas();
+    animateCanvas();
+  </script>
+</body>
+</html>
+Use code with caution.
+(Note: Browsers require a user click before playing synthesized speech—clicking "🔊 AI VOICE", the holographic mask, the mode toggle, or any project card will immediately trigger the voice.)
+If you share your real project names or custom dialogue lines you want J.A.R.V.I.S. or Doom to speak, I can wire them right into the voice engine.
